@@ -36,7 +36,7 @@
     "ws": "^8.21.0",
     "js-yaml": "^4.3.0",
     "webpack-dev-server": "^5.2.6",
-    "http-proxy-middleware": "^2.0.10",
+    "http-proxy-middleware": "^2.0.12",
     "joi": "^17.13.4",
     "body-parser": "^1.20.6",
     "@babel/core": "^7.29.6",
