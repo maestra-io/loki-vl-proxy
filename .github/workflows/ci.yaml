@@ -17,7 +17,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write # nora OIDC token: the docker builds pull base images through packages.maestra.io
 
 # Two tiers. Measured Sept 2026: one run of every job here is ~85 billed
 # minutes (27 jobs), and it ran on every push to every PR — 101 runs, 9k
@@ -31,9 +30,14 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Verify dashboard and alerting assets are synced to chart
         run: ./scripts/ci/sync_observability_assets.sh --check
@@ -93,9 +97,14 @@ jobs:
 
   tuple-contract:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     needs: [test]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: maestra-io/github-actions/setup-go-nora@f40b5191253ae7e28c10836989a77255666141e4 # v1.104.0
         with:
@@ -125,10 +134,15 @@ jobs:
   # Re-derive a count with: -fuzztime=<old duration> and read the last `execs:`.
   fuzz-smoke:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     needs: [test]
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: maestra-io/github-actions/setup-go-nora@f40b5191253ae7e28c10836989a77255666141e4 # v1.104.0
         with:
@@ -218,10 +232,15 @@ jobs:
     # default unit-test pass missed because no test exercised the windowed +
     # derivedFields + autodetect combination.
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     needs: [test]
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: maestra-io/github-actions/setup-go-nora@f40b5191253ae7e28c10836989a77255666141e4 # v1.104.0
         with:
@@ -247,6 +266,9 @@ jobs:
 
   tuple-smoke:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     needs: [test]
     env:
       PROXY_IMAGE: loki-vl-proxy:tuple-smoke
@@ -255,6 +277,8 @@ jobs:
       SMOKE_QUERY: '{app="e2e-test"}'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: maestra-io/github-actions/setup-go-nora@f40b5191253ae7e28c10836989a77255666141e4 # v1.104.0
         with:
@@ -335,9 +359,14 @@ jobs:
 
   bench:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: maestra-io/github-actions/setup-go-nora@f40b5191253ae7e28c10836989a77255666141e4 # v1.104.0
         with:
@@ -664,9 +693,14 @@ jobs:
 
   lint:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: maestra-io/github-actions/setup-go-nora@f40b5191253ae7e28c10836989a77255666141e4 # v1.104.0
         with:
@@ -699,9 +733,14 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     needs: [test]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       # BuildKit pulls the base images through nora (packages.maestra.io, issues-maestra#1649)
       # with ~/.docker/config.json. nora takes the GitHub OIDC token, which lives minutes: a
@@ -757,6 +796,9 @@ jobs:
 
   e2e-compat-group:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     needs: [test]
     env:
       PROXY_IMAGE: loki-vl-proxy:e2e-ci
@@ -777,6 +819,8 @@ jobs:
     name: e2e-compat (${{ matrix.group.name }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: maestra-io/github-actions/setup-go-nora@f40b5191253ae7e28c10836989a77255666141e4 # v1.104.0
         with:
@@ -885,11 +929,16 @@ jobs:
 
   e2e-fleet:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     needs: [test]
     env:
       PROXY_IMAGE: loki-vl-proxy:fleet-ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: maestra-io/github-actions/setup-go-nora@f40b5191253ae7e28c10836989a77255666141e4 # v1.104.0
         with:
@@ -957,6 +1006,9 @@ jobs:
 
   e2e-ui:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     # 9 shards x ~3.3 min per run; also waits for e2e-compat so a broken
     # proxy fails once in the cheap tier instead of nine more times here.
     needs: [test, e2e-compat]
@@ -988,6 +1040,8 @@ jobs:
     name: e2e-ui (${{ matrix.shard.name }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: maestra-io/github-actions/setup-go-nora@f40b5191253ae7e28c10836989a77255666141e4 # v1.104.0
         with:
@@ -999,13 +1053,6 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: test/e2e-ui/package-lock.json
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-ms-playwright-${{ hashFiles('test/e2e-ui/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-ms-playwright-
 
       # BuildKit pulls the base images through nora (packages.maestra.io, issues-maestra#1649)
       # with ~/.docker/config.json. nora takes the GitHub OIDC token, which lives minutes: a
@@ -1111,10 +1158,15 @@ jobs:
 
   stress-tests:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     needs: [test]
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: maestra-io/github-actions/setup-go-nora@f40b5191253ae7e28c10836989a77255666141e4 # v1.104.0
         with:
@@ -1136,10 +1188,15 @@ jobs:
 
   memory-leak-tests:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     needs: [test]
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: maestra-io/github-actions/setup-go-nora@f40b5191253ae7e28c10836989a77255666141e4 # v1.104.0
         with:
@@ -1160,9 +1217,14 @@ jobs:
 
   helm:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # nora (packages.maestra.io): toolchain, modules, base images
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: maestra-io/github-actions/setup-go-nora@f40b5191253ae7e28c10836989a77255666141e4 # v1.104.0
         with:
